@@ -27,7 +27,7 @@ def main():
     print(f"Model saved to {save_path}")
 
     from ecu_phish.model import predict
-    ok = sum(1 for u, l in zip(urls, labels) if predict(u, model)["phishing"] == bool(l))
+    ok = sum(1 for u, label in zip(urls, labels) if predict(u, model)["phishing"] == bool(label))
     print(f"Training accuracy: {ok}/{len(urls)} ({ok/len(urls):.1%})")
 
 

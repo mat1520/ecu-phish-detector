@@ -4,7 +4,6 @@ filter for Ecuador-related domains, and update urls.csv.
 """
 import csv
 import json
-import re
 import urllib.request
 from pathlib import Path
 
