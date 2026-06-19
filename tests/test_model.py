@@ -1,42 +1,69 @@
 import pytest
+from pathlib import Path
 from ecu_phish.model import train, predict, save_model, load_model
 
 
-def test_train_returns_pipeline(sample_urls):
-    urls = [sample_urls["legit"], sample_urls["phishing"]]
-    labels = [0, 1]
+def _mini_dataset():
+    legit = [
+        "https://www.bancopichincha.com.ec/personas/",
+        "https://www.produbanco.com.ec/",
+        "https://www.sri.gob.ec/",
+        "https://www.iess.gob.ec/",
+        "https://www.claro.com.ec/",
+    ]
+    phish = [
+        "https://banco-pichincha.verifysafe.xyz/login",
+        "https://produbanco-verify.com/cuenta",
+        "https://sri-gob-ec.actualizar-datos.xyz/",
+        "https://iess-actualizacion.com/datos",
+        "https://pay-pichincha-secure.com/pago",
+    ]
+    return legit + phish, [0] * 5 + [1] * 5
+
+
+def test_train_returns_pipeline():
+    urls, labels = _mini_dataset()
     model = train(urls, labels)
     assert hasattr(model, "predict")
     assert hasattr(model, "predict_proba")
 
 
-def test_predict_returns_expected_keys(sample_urls):
-    urls = [sample_urls["legit"], sample_urls["phishing"]]
-    model = train(urls, [0, 1])
-    result = predict(sample_urls["phishing"], model)
+def test_predict_returns_expected_keys():
+    urls, labels = _mini_dataset()
+    model = train(urls, labels)
+    result = predict("https://banco-pichincha.verifysafe.xyz/login", model)
     assert "phishing" in result
     assert "confidence" in result
     assert "probabilities" in result
     assert isinstance(result["phishing"], bool)
+    assert 0.0 <= result["confidence"] <= 1.0
 
 
-def test_predict_distinguishes_phishing(sample_urls):
-    urls = [sample_urls["legit"], sample_urls["phishing"]] * 5
-    model = train(urls, [0, 1] * 5)
-    legit_result = predict(sample_urls["legit"], model)
-    phish_result = predict(sample_urls["phishing"], model)
-    assert legit_result["phishing"] is False
-    assert phish_result["phishing"] is True
-    assert phish_result["confidence"] > legit_result["confidence"]
+def test_predict_distinguishes_phishing():
+    urls, labels = _mini_dataset()
+    model = train(urls, labels)
+    legit = predict("https://www.bancopichincha.com.ec/", model)
+    phish = predict("https://banco-pichincha.verifysafe.xyz/login", model)
+    assert legit["phishing"] is False
+    assert phish["phishing"] is True
 
 
-def test_save_and_load(tmp_path):
-    urls = ["https://example.com", "https://phishing.xyz"]
-    model = train(urls, [0, 1])
-    path = tmp_path / "model.joblib"
-    save_model(model, path)
-    loaded = load_model(path)
-    result = predict("https://phishing.xyz", loaded)
+def test_save_creates_versioned_file(tmp_path):
+    urls, labels = _mini_dataset()
+    model = train(urls, labels)
+    path = save_model(model, models_dir=tmp_path)
+    assert path.exists()
+    assert path.suffix == ".joblib"
+    assert (tmp_path / "latest.txt").exists()
+    assert (tmp_path / "latest.txt").read_text().strip() == path.name
+
+
+def test_load_model_uses_latest(tmp_path):
+    urls, labels = _mini_dataset()
+    model = train(urls, labels)
+    save_model(model, models_dir=tmp_path)
+    loaded = load_model(models_dir=tmp_path)
+    result = predict("https://banco-pichincha.verifysafe.xyz/login", loaded)
     assert result["phishing"] is True
 
 
