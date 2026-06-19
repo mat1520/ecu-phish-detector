@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ecu_phish*"]
+
+[project]
+name = "ecu-phish-detector"
+version = "0.1.0"
+description = "Detección de phishing enfocada en Ecuador / Ecuador-focused phishing detection"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "scikit-learn>=1.4",
+    "joblib>=1.3",
+    "requests>=2.31",
+]
+
+[project.scripts]
+ecu-phish = "ecu_phish.cli:main"
+
+[project.optional-dependencies]
+api = ["fastapi>=0.109", "uvicorn>=0.27"]
+dashboard = ["streamlit>=1.31"]
+dev = ["pytest>=8", "httpx>=0.26", "ruff>=0.2"]
