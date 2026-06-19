@@ -41,3 +41,13 @@ async def test_predict_legit(client):
 async def test_predict_missing_url(client):
     resp = await client.post("/predict", json={})
     assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_model_loaded_once(client):
+    """Two consecutive requests return consistent confidence (cached model)."""
+    r1 = await client.post("/predict", json={"url": "https://www.bancopichincha.com.ec/"})
+    r2 = await client.post("/predict", json={"url": "https://www.bancopichincha.com.ec/"})
+    assert r1.status_code == 200
+    assert r2.status_code == 200
+    assert r1.json()["confidence"] == r2.json()["confidence"]
