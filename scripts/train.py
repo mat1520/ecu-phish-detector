@@ -64,7 +64,7 @@ def main():
 
     path = save_model(model)
     print(f"\nModel saved → {path}")
-    print(f"Latest pointer → data/models/latest.txt")
+    print("Latest pointer → data/models/latest.txt")
 
 
 if __name__ == "__main__":

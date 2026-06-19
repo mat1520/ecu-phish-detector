@@ -1,5 +1,4 @@
 import pytest
-from pathlib import Path
 from ecu_phish.model import train, predict, save_model, load_model
 
 
